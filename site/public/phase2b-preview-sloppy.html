@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>A.S.S. Score report</title>
+  <style>
+    /* Phase 2A dashboard shell — presentation only. All report text is emitted
+       by the sections below and is unchanged from the owner-approved IA. */
+    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 2rem auto; padding: 0 1rem; color: #1a202c; line-height: 1.5; }
+    h1 { font-size: 1.4rem; } h2 { font-size: 1.05rem; margin-top: 2.6rem; padding-bottom: .35rem; border-bottom: 2px solid #e2e8f0; }
+    h3 { font-size: 1rem; margin-top: 1.2rem; margin-bottom: .2rem; }
+    .powered { color: #64748b; font-size: .85rem; margin-top: -.25rem; }
+    /* --- Score hero (score + verdict values UNCHANGED; band color from the shared verdict module) --- */
+    .hero { margin: 1.5rem 0 0; padding: 1.75rem 1.25rem 1.4rem; border-radius: 14px; text-align: center; border: 1px solid #e2e8f0; border-top: 6px solid var(--band, #64748b); background: #f8fafc; }
+    .hero .score { font-size: 3.4rem; font-weight: 800; letter-spacing: -.01em; margin: 0; }
+    .hero .verdict { display: inline-block; font-size: 1.7rem; font-weight: 800; letter-spacing: .08em; margin: .45rem 0 .2rem; padding: .22rem 1.1rem; border-radius: 999px; }
+    .hero .b-catastrophic { color: #b91c1c; background: #fef2f2; }
+    .hero .b-extreme, .hero .b-very { color: #c2410c; background: #fff7ed; }
+    .hero .b-mild { color: #a16207; background: #fefce8; }
+    .hero .b-clean { color: #4d7c0f; background: #f7fee7; }
+    .hero .b-cleanest { color: #15803d; background: #f0fdf4; }
+    .hero .pages { color: #64748b; font-size: .85rem; margin: .5rem 0 0; }
+    .score { font-size: 2.6rem; font-weight: 700; }
+    .verdict { font-size: 1.15rem; font-weight: 700; margin: .25rem 0 .75rem; }
+    .b-catastrophic { color: #f87171; } .b-extreme { color: #f97316; } .b-very { color: #fb923c; }
+    .b-mild { color: #facc15; } .b-clean { color: #a3e635; } .b-cleanest { color: #4ade80; }
+    .roast { font-size: 1.15rem; font-weight: 600; margin: .75rem 0 .25rem; }
+    .hint { color: #64748b; font-size: .85rem; margin: .25rem 0 .75rem; }
+    /* --- Category cards: clickable <a>, state-colored, stack on mobile --- */
+    .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: .75rem; margin: .75rem 0 1rem; }
+    .cat-card { display: block; text-decoration: none; color: inherit; border: 1px solid var(--cat-border, #cbd5e1); border-left: 5px solid var(--cat, #64748b); border-radius: 10px; padding: .7rem .85rem; background: var(--cat-bg, #f8fafc); transition: transform .06s ease, box-shadow .12s ease, border-color .12s ease; }
+    .cat-card:hover { box-shadow: 0 4px 14px rgba(15, 23, 42, .14); transform: translateY(-1px); border-color: var(--cat, #64748b); }
+    .cat-card:focus-visible { outline: 3px solid var(--cat, #64748b); outline-offset: 2px; }
+    .cat-clean { --cat: #16a34a; --cat-bg: #f0fdf4; --cat-border: #bbf7d0; }
+    .cat-watch { --cat: #ca8a04; --cat-bg: #fefce8; --cat-border: #fde047; }
+    .cat-attention { --cat: #ea580c; --cat-bg: #fff7ed; --cat-border: #fed7aa; }
+    .cat-priority { --cat: #dc2626; --cat-bg: #fef2f2; --cat-border: #fecaca; }
+    .cat-skipped { --cat: #64748b; --cat-bg: #f8fafc; --cat-border: #e2e8f0; }
+    .cat-top { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+    .cat-name { font-weight: 800; font-size: 1rem; letter-spacing: .04em; }
+    .cat-go { color: var(--cat, #64748b); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .cat-card:hover .cat-go, .cat-card:focus-visible .cat-go { text-decoration: underline; }
+    .cat-mid { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin: .45rem 0 .3rem; }
+    .cat-score { font-size: 1.7rem; font-weight: 800; color: var(--cat, #334155); }
+    .cat-den { font-size: .8rem; font-weight: 600; color: #94a3b8; }
+    .cat-state { font-size: .7rem; font-weight: 800; letter-spacing: .05em; padding: .16rem .5rem; border-radius: 999px; color: var(--cat, #475569); background: #ffffff; border: 1px solid var(--cat-border, #cbd5e1); }
+    .cat-line { display: block; font-size: .85rem; color: #475569; margin-top: .35rem; }
+    /* --- Category detail sections (the cards' in-page targets) --- */
+    .cat-detail { border: 1px solid #e2e8f0; border-radius: 10px; padding: .6rem 1rem 1rem; margin: 1.25rem 0; background: #fcfcfd; scroll-margin-top: 1rem; }
+    .cat-detail-empty { background: #f8fafc; border-style: dashed; }
+    .cat-empty { color: #64748b; font-size: .9rem; margin: .3rem 0 .5rem; }
+    /* --- Phase 2B: diagnostic finding cards (one clearly separated card per
+       negative finding; four labeled zones: ROAST / WHY / FIX / RECEIPTS).
+       Professional SaaS-audit + dashboard styling, restrained accents. The
+       label text is Phase 1 verbatim; display case is applied here. --- */
+    .finding-card { border: 1px solid #e2e8f0; border-left: 4px solid #7c3aed; border-radius: 12px; padding: 1.05rem 1.15rem 1rem; margin: 1rem 0; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, .05); overflow-wrap: break-word; word-break: break-word; }
+    .finding-card + .finding-card { margin-top: 1.35rem; }
+    .fc-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .7rem; }
+    .fc-count { font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #94a3b8; }
+    .fc-cat { font-size: .74rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #475569; background: #f1f5f9; border: 1px solid #e2e8f0; padding: .14rem .55rem; border-radius: 999px; }
+    .fc-state { font-size: .68rem; font-weight: 800; letter-spacing: .05em; padding: .14rem .5rem; border-radius: 999px; color: #475569; background: #ffffff; border: 1px solid #cbd5e1; }
+    .fc-state-watch { color: #a16207; border-color: #fde047; background: #fefce8; }
+    .fc-state-needs-attention { color: #c2410c; border-color: #fed7aa; background: #fff7ed; }
+    .fc-state-priority { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+    .fc-body { display: flex; flex-direction: column; gap: .8rem; }
+    .fc-roast { max-width: 72ch; }
+    .fc-label { display: block; font-size: .68rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #94a3b8; margin-bottom: .28rem; }
+    .fc-roast .ins-roast { font-size: 1.22rem; font-weight: 700; line-height: 1.35; color: #111827; margin: 0; font-style: normal; padding-left: .75rem; border-left: 3px solid #7c3aed; }
+    .fc-roast .rec-note { margin: 0; font-style: italic; color: #94a3b8; font-size: .9rem; }
+    .fc-why, .fc-fix { max-width: 72ch; border-top: 1px solid #f1f5f9; padding-top: .75rem; line-height: 1.6; color: #334155; font-size: .95rem; }
+    .fc-why .ins-why, .fc-fix .ins-fix { display: block; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; font-size: .7rem; color: #64748b; margin: 0 0 .2rem; }
+    .fc-fix { border-left: 3px solid #16a34a; padding-left: .85rem; background: #fbfdfb; }
+    .fc-receipts { margin-top: .15rem; border-top: 1px dashed #e2e8f0; padding-top: .7rem; }
+    .fc-receipts summary { cursor: pointer; color: #64748b; font-weight: 700; font-size: .82rem; list-style: none; user-select: none; }
+    .fc-receipts summary::-webkit-details-marker { display: none; }
+    .fc-receipts summary::before { content: "▸  "; color: #94a3b8; }
+    .fc-receipts[open] summary::before { content: "▾  "; color: #94a3b8; }
+    .fc-receipts ul { margin: .5rem 0 0; padding-left: 1.15rem; color: #334155; font-size: .9rem; }
+    .fc-receipts li { margin-bottom: .35rem; }
+    .fc-receipts .rec-label { color: #64748b; }
+    .footer { color: #64748b; font-size: .9rem; border-top: 1px solid #e2e8f0; padding-top: .75rem; margin-top: 1.5rem; }
+    ul, ol { margin: .25rem 0 .75rem; padding-left: 1.1rem; }
+    li { margin-bottom: .45rem; }
+    .ins-roast { font-style: italic; color: #7c3aed; font-weight: 600; margin: .25rem 0 .25rem; font-size: .92rem; }
+    .ins-why, .ins-fix { font-weight: 700; color: #475569; margin-right: .25rem; }
+    .rec-label { font-weight: 700; color: #64748b; font-size: .8rem; }
+    .rec-note { color: #94a3b8; font-size: .85rem; font-style: italic; }
+    .disclaimer { color: #64748b; font-size: .8rem; border-top: 1px solid #e2e8f0; padding-top: .75rem; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  
+  <h1>A.S.S. Score report</h1>
+  <p><a href="https://sloppy-example.com/">https://sloppy-example.com/</a> · scanned September 17, 2026</p>
+
+  <section class="hero" style="--band:#f97316">
+    <p class="score">A.S.S. Score: 89 / 100</p>
+    <p class="verdict b-extreme">EXTREMELY ASS</p>
+    
+  </section>
+
+  
+  <h2>The Verdict</h2>
+  <p class="roast">📋 The page is all filler and no signal, like a radio station at 3am.</p>
+  <p>This site lands at 89/100 — ORIGINALITY (90/100) is doing most of the damage across 6 findings.</p>
+  
+  <h2>Your Breakdown</h2>
+  <p class="hint">Tap a category card to jump to its details below.</p>
+  <div class="cat-grid">
+  
+  <a class="cat-card cat-priority" href="#cat-filler">
+    <span class="cat-top">
+      <span class="cat-name">COPY</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-mid">
+      <span class="cat-score">88<span class="cat-den">/100</span></span>
+      <span class="cat-state">PRIORITY</span>
+    </span>
+    <span class="cat-line">How much of your copy is filler phrasing — words that sound confident but say nothing.</span>
+  </a>
+  <a class="cat-card cat-attention" href="#cat-boilerplate">
+    <span class="cat-top">
+      <span class="cat-name">MESSAGING</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-mid">
+      <span class="cat-score">62<span class="cat-den">/100</span></span>
+      <span class="cat-state">NEEDS ATTENTION</span>
+    </span>
+    <span class="cat-line">Generic marketing boilerplate that could describe any business in any industry.</span>
+  </a>
+  <a class="cat-card cat-priority" href="#cat-infodensity">
+    <span class="cat-top">
+      <span class="cat-name">ORIGINALITY</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-mid">
+      <span class="cat-score">90<span class="cat-den">/100</span></span>
+      <span class="cat-state">PRIORITY</span>
+    </span>
+    <span class="cat-line">Whether your content actually says something specific, or just fills the page.</span>
+  </a>
+  <a class="cat-card cat-watch" href="#cat-repetitive">
+    <span class="cat-top">
+      <span class="cat-name">STRUCTURE</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-mid">
+      <span class="cat-score">30<span class="cat-den">/100</span></span>
+      <span class="cat-state">WATCH</span>
+    </span>
+    <span class="cat-line">How often your page repeats itself — same sentence openings, same sentences, same paragraphs.</span>
+  </a>
+  <a class="cat-card cat-skipped" href="#cat-crosspage">
+    <span class="cat-top">
+      <span class="cat-name">REPETITION</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-line">insufficient pages for cross-page analysis</span>
+  </a>
+  <a class="cat-card cat-clean" href="#cat-fingerprints">
+    <span class="cat-top">
+      <span class="cat-name">DESIGN</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-mid">
+      <span class="cat-score">0<span class="cat-den">/100</span></span>
+      <span class="cat-state">CLEAN</span>
+    </span>
+    <span class="cat-line">Nothing meaningful to roast here.</span>
+  </a>
+  <a class="cat-card cat-priority" href="#cat-assets">
+    <span class="cat-top">
+      <span class="cat-name">IMAGERY</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-mid">
+      <span class="cat-score">82<span class="cat-den">/100</span></span>
+      <span class="cat-state">PRIORITY</span>
+    </span>
+    <span class="cat-line">Stock and placeholder imagery where real, specific visuals would say more.</span>
+  </a>
+  </div>
+  
+  <h2>What's Working</h2>
+  <ul><li>Nothing to compliment this scan — the findings and measurements below are the whole story.</li></ul>
+  
+  <h2>The Actual Findings</h2>
+  <p>6 findings across 5 categories — every roast points at the receipts below.</p>
+  
+  <section class="cat-detail" id="cat-filler">
+    <h3>COPY</h3>
+    
+  <div class="finding-card">
+    <div class="fc-head">
+      <span class="fc-count">Finding 1</span>
+      <span class="fc-cat">COPY</span>
+      <span class="fc-state fc-state-priority">PRIORITY</span>
+    </div>
+    <div class="fc-body">
+      <div class="fc-roast">
+        <span class="fc-label fc-label-roast">The Roast</span>
+        <p class="ins-roast">&quot;cutting-edge&quot; appears 3× on this page. Bold words from a phrase that means nothing.</p>
+      </div>
+      <div class="fc-why">
+      <span class="ins-why">Why it matters:</span> When the copy sounds like a press release from 2014, the product behind it starts to feel just as dated — even if it isn't.
+    </div>
+      <div class="fc-fix">
+      <span class="ins-fix">How to fix it:</span> Read the sentence out loud: if it would sound odd in a real conversation with a customer, rewrite it until it wouldn't.
+    </div>
+      <details class="fc-receipts">
+        <summary><span class="rec-label">Show the receipts:</span></summary>
+        <ul><li><strong>3× &quot;cutting-edge&quot;</strong></li></ul>
+      </details>
+    </div>
+  </div>
+  <div class="finding-card">
+    <div class="fc-head">
+      <span class="fc-count">Finding 2</span>
+      <span class="fc-cat">COPY</span>
+      <span class="fc-state fc-state-priority">PRIORITY</span>
+    </div>
+    <div class="fc-body">
+      <div class="fc-roast">
+        <span class="fc-label fc-label-roast">The Roast</span>
+        <p class="ins-roast">&quot;seamless&quot; — in this economy?</p>
+      </div>
+      <div class="fc-why">
+      <span class="ins-why">Why it matters:</span> Generic phrasing buries what you actually do: if the visitor can't tell from the first screen what the product is, they leave — and the site that says it plainly wins their attention.
+    </div>
+      <div class="fc-fix">
+      <span class="ins-fix">How to fix it:</span> Replace the filler with a specific differentiator: a number, a named feature, a customer outcome, or a deadline.
+    </div>
+      <details class="fc-receipts">
+        <summary><span class="rec-label">Show the receipts:</span></summary>
+        <ul><li><strong>2× &quot;seamless&quot;</strong></li></ul>
+      </details>
+    </div>
+  </div>
+    
+    
+  </section>
+  <section class="cat-detail" id="cat-boilerplate">
+    <h3>MESSAGING</h3>
+    
+  <div class="finding-card">
+    <div class="fc-head">
+      <span class="fc-count">Finding 3</span>
+      <span class="fc-cat">MESSAGING</span>
+      <span class="fc-state fc-state-needs-attention">NEEDS ATTENTION</span>
+    </div>
+    <div class="fc-body">
+      <div class="fc-roast">
+        <span class="fc-label fc-label-roast">The Roast</span>
+        <p class="ins-roast">&quot;we aim to&quot; — bold words from the most copy-pasted sentence in your industry.</p>
+      </div>
+      <div class="fc-why">
+      <span class="ins-why">Why it matters:</span> Every generic sentence is a wasted chance to say one specific thing about your product that a competitor cannot.
+    </div>
+      <div class="fc-fix">
+      <span class="ins-fix">How to fix it:</span> Keep legal and cookie text in one tight, honest block at the bottom instead of sprinkling boilerplate through the page.
+    </div>
+      <details class="fc-receipts">
+        <summary><span class="rec-label">Show the receipts:</span></summary>
+        <ul><li><strong>1× hedge phrase &quot;we aim to&quot;</strong></li></ul>
+      </details>
+    </div>
+  </div>
+    
+    
+  </section>
+  <section class="cat-detail" id="cat-infodensity">
+    <h3>ORIGINALITY</h3>
+    
+  <div class="finding-card">
+    <div class="fc-head">
+      <span class="fc-count">Finding 4</span>
+      <span class="fc-cat">ORIGINALITY</span>
+      <span class="fc-state fc-state-priority">PRIORITY</span>
+    </div>
+    <div class="fc-body">
+      <div class="fc-roast">
+        <span class="fc-label fc-label-roast">The Roast</span>
+        <p class="ins-roast">0 concrete specific(s) in 500 words. This page is furniture-free.</p>
+      </div>
+      <div class="fc-why">
+      <span class="ins-why">Why it matters:</span> Thin content gives visitors no reason to stay: if a page cannot answer &quot;what do you do, and why you,&quot; the back button wins.
+    </div>
+      <div class="fc-fix">
+      <span class="ins-fix">How to fix it:</span> Cut hedging words and add proof: swap &quot;we help teams scale&quot; for &quot;we helped 40 teams cut onboarding time by a week.&quot;
+    </div>
+      <details class="fc-receipts">
+        <summary><span class="rec-label">Show the receipts:</span></summary>
+        <ul><li><strong>concrete specifics: 0 found in 500 words — no dates, numbers, prices, percentages, or named references (need at least 7 per 75 words)</strong></li></ul>
+      </details>
+    </div>
+  </div>
+    
+    
+  </section>
+  <section class="cat-detail" id="cat-repetitive">
+    <h3>STRUCTURE</h3>
+    
+  <div class="finding-card">
+    <div class="fc-head">
+      <span class="fc-count">Finding 5</span>
+      <span class="fc-cat">STRUCTURE</span>
+      <span class="fc-state fc-state-watch">WATCH</span>
+    </div>
+    <div class="fc-body">
+      <div class="fc-roast">
+        <span class="fc-label fc-label-roast">The Roast</span>
+        <p class="ins-roast">Your sentence openings feature &quot;the company&quot; 5×. Variety called. It left a message.</p>
+      </div>
+      <div class="fc-why">
+      <span class="ins-why">Why it matters:</span> Every repeat is a missed slot: that sentence could have said one new specific thing.
+    </div>
+      <div class="fc-fix">
+      <span class="ins-fix">How to fix it:</span> Merge duplicated paragraphs into one, and use the freed space for a new point with a concrete example.
+    </div>
+      <details class="fc-receipts">
+        <summary><span class="rec-label">Show the receipts:</span></summary>
+        <ul><li><strong>repeated sentence openings: 5× &quot;the company&quot;</strong></li></ul>
+      </details>
+    </div>
+  </div>
+    
+    
+  </section>
+  <section class="cat-detail cat-detail-empty" id="cat-crosspage">
+    <h3>REPETITION</h3>
+    <p class="cat-empty">insufficient pages for cross-page analysis</p>
+  </section>
+  <section class="cat-detail cat-detail-empty" id="cat-fingerprints">
+    <h3>DESIGN</h3>
+    <p class="cat-empty">Nothing meaningful to roast here.</p>
+  </section>
+  <section class="cat-detail" id="cat-assets">
+    <h3>IMAGERY</h3>
+    
+  <div class="finding-card">
+    <div class="fc-head">
+      <span class="fc-count">Finding 6</span>
+      <span class="fc-cat">IMAGERY</span>
+      <span class="fc-state fc-state-priority">PRIORITY</span>
+    </div>
+    <div class="fc-body">
+      <div class="fc-roast">
+        <span class="fc-label fc-label-roast">The Roast</span>
+        <p class="ins-roast">2 of 2 images load from a stock CDN — the same ones powering 400,000 About pages just like yours.</p>
+      </div>
+      <div class="fc-why">
+      <span class="ins-why">Why it matters:</span> Generic imagery makes your page interchangeable with every competitor who picked the same CDN's bestseller.
+    </div>
+      <div class="fc-fix">
+      <span class="ins-fix">How to fix it:</span> If an image is purely decorative, mark it as such instead of leaving empty or generic alt text.
+    </div>
+      <details class="fc-receipts">
+        <summary><span class="rec-label">Show the receipts:</span></summary>
+        <ul><li><strong>2 of 2 images from stock/placeholder CDNs</strong></li></ul>
+      </details>
+    </div>
+  </div>
+    
+    
+  </section>
+  
+  <h2>Page That Needs The Most Work</h2>
+  <p><strong>Homepage</strong> — this is the only page scanned.</p>
+  <ul><li><strong>COPY</strong> — 2 actual findings to fix.</li><li><strong>MESSAGING</strong> — 1 actual finding to fix.</li><li><strong>ORIGINALITY</strong> — 1 actual finding to fix.</li><li><strong>STRUCTURE</strong> — 1 actual finding to fix.</li><li><strong>IMAGERY</strong> — 1 actual finding to fix.</li></ul>
+  
+  <h2>What To Fix First</h2>
+  <ol><li><strong>ORIGINALITY</strong> — 0 concrete specific(s) in 500 words. This page is furniture-free. Cut hedging words and add proof: swap &quot;we help teams scale&quot; for &quot;we helped 40 teams cut onboarding time by a week.&quot; <em>(receipt: concrete specifics: 0 found in 500 words — no dates, numbers, prices, percentages, or nam…)</em></li><li><strong>COPY</strong> — &quot;cutting-edge&quot; appears 3× on this page. Bold words from a phrase that means nothing. Read the sentence out loud: if it would sound odd in a real conversation with a customer, rewrite it until it wouldn't. <em>(receipt: 3× &quot;cutting-edge&quot;)</em></li><li><strong>COPY</strong> — &quot;seamless&quot; — in this economy? Replace the filler with a specific differentiator: a number, a named feature, a customer outcome, or a deadline. <em>(receipt: 2× &quot;seamless&quot;)</em></li><li><strong>IMAGERY</strong> — 2 of 2 images load from a stock CDN — the same ones powering 400,000 About pages just like yours. If an image is purely decorative, mark it as such instead of leaving empty or generic alt text. <em>(receipt: 2 of 2 images from stock/placeholder CDNs)</em></li><li><strong>MESSAGING</strong> — &quot;we aim to&quot; — bold words from the most copy-pasted sentence in your industry. Keep legal and cookie text in one tight, honest block at the bottom instead of sprinkling boilerplate through the page. <em>(receipt: 1× hedge phrase &quot;we aim to&quot;)</em></li></ol>
+  
+  <h2>Final Verdict</h2>
+  <p>At 89/100 your site is fighting you. Fix the findings above and watch the number drop.</p>
+  
+  <h2>Methodology</h2>
+  <p>Every finding in this report comes from a deterministic, rule-based analysis of the pages we fetched — the same URL always produces the same score. The seven categories look for concrete, documented patterns: filler phrasing, generic marketing boilerplate, vague content, repeated text, duplicated language across pages, template-built design fingerprints, and stock or placeholder imagery. Every finding lists the verbatim evidence behind it, and the overall A.S.S. Score is the weighted rollup of the seven category scores.</p>
+  <p class="disclaimer">This tool identifies writing and design patterns commonly associated with generic or templated content. It does not detect AI authorship and is not proof that any content was AI-generated.</p>
+  
+  <p>Deterministic rule-based analysis — the same URL always produces the same score.</p>
+</body>
+</html>
