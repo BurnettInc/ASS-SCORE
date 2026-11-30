@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>A.S.S. Score report</title>
+  <style>
+    /* Phase 2A dashboard shell — presentation only. All report text is emitted
+       by the sections below and is unchanged from the owner-approved IA. */
+    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 2rem auto; padding: 0 1rem; color: #1a202c; line-height: 1.5; }
+    h1 { font-size: 1.4rem; } h2 { font-size: 1.05rem; margin-top: 2.6rem; padding-bottom: .35rem; border-bottom: 2px solid #e2e8f0; }
+    h3 { font-size: 1rem; margin-top: 1.2rem; margin-bottom: .2rem; }
+    .powered { color: #64748b; font-size: .85rem; margin-top: -.25rem; }
+    /* --- Score hero (score + verdict values UNCHANGED; band color from the shared verdict module) --- */
+    .hero { margin: 1.5rem 0 0; padding: 1.75rem 1.25rem 1.4rem; border-radius: 14px; text-align: center; border: 1px solid #e2e8f0; border-top: 6px solid var(--band, #64748b); background: #f8fafc; }
+    .hero .score { font-size: 3.4rem; font-weight: 800; letter-spacing: -.01em; margin: 0; }
+    .hero .verdict { display: inline-block; font-size: 1.7rem; font-weight: 800; letter-spacing: .08em; margin: .45rem 0 .2rem; padding: .22rem 1.1rem; border-radius: 999px; }
+    .hero .b-catastrophic { color: #b91c1c; background: #fef2f2; }
+    .hero .b-extreme, .hero .b-very { color: #c2410c; background: #fff7ed; }
+    .hero .b-mild { color: #a16207; background: #fefce8; }
+    .hero .b-clean { color: #4d7c0f; background: #f7fee7; }
+    .hero .b-cleanest { color: #15803d; background: #f0fdf4; }
+    .hero .pages { color: #64748b; font-size: .85rem; margin: .5rem 0 0; }
+    .score { font-size: 2.6rem; font-weight: 700; }
+    .verdict { font-size: 1.15rem; font-weight: 700; margin: .25rem 0 .75rem; }
+    .b-catastrophic { color: #f87171; } .b-extreme { color: #f97316; } .b-very { color: #fb923c; }
+    .b-mild { color: #facc15; } .b-clean { color: #a3e635; } .b-cleanest { color: #4ade80; }
+    .roast { font-size: 1.15rem; font-weight: 600; margin: .75rem 0 .25rem; }
+    .hint { color: #64748b; font-size: .85rem; margin: .25rem 0 .75rem; }
+    /* --- Category cards: clickable <a>, state-colored, stack on mobile --- */
+    .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: .75rem; margin: .75rem 0 1rem; }
+    .cat-card { display: block; text-decoration: none; color: inherit; border: 1px solid var(--cat-border, #cbd5e1); border-left: 5px solid var(--cat, #64748b); border-radius: 10px; padding: .7rem .85rem; background: var(--cat-bg, #f8fafc); transition: transform .06s ease, box-shadow .12s ease, border-color .12s ease; }
+    .cat-card:hover { box-shadow: 0 4px 14px rgba(15, 23, 42, .14); transform: translateY(-1px); border-color: var(--cat, #64748b); }
+    .cat-card:focus-visible { outline: 3px solid var(--cat, #64748b); outline-offset: 2px; }
+    .cat-clean { --cat: #16a34a; --cat-bg: #f0fdf4; --cat-border: #bbf7d0; }
+    .cat-watch { --cat: #ca8a04; --cat-bg: #fefce8; --cat-border: #fde047; }
+    .cat-attention { --cat: #ea580c; --cat-bg: #fff7ed; --cat-border: #fed7aa; }
+    .cat-priority { --cat: #dc2626; --cat-bg: #fef2f2; --cat-border: #fecaca; }
+    .cat-skipped { --cat: #64748b; --cat-bg: #f8fafc; --cat-border: #e2e8f0; }
+    .cat-top { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+    .cat-name { font-weight: 800; font-size: 1rem; letter-spacing: .04em; }
+    .cat-go { color: var(--cat, #64748b); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .cat-card:hover .cat-go, .cat-card:focus-visible .cat-go { text-decoration: underline; }
+    .cat-mid { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin: .45rem 0 .3rem; }
+    .cat-score { font-size: 1.7rem; font-weight: 800; color: var(--cat, #334155); }
+    .cat-den { font-size: .8rem; font-weight: 600; color: #94a3b8; }
+    .cat-state { font-size: .7rem; font-weight: 800; letter-spacing: .05em; padding: .16rem .5rem; border-radius: 999px; color: var(--cat, #475569); background: #ffffff; border: 1px solid var(--cat-border, #cbd5e1); }
+    .cat-line { display: block; font-size: .85rem; color: #475569; margin-top: .35rem; }
+    /* --- Category detail sections (the cards' in-page targets) --- */
+    .cat-detail { border: 1px solid #e2e8f0; border-radius: 10px; padding: .6rem 1rem 1rem; margin: 1.25rem 0; background: #fcfcfd; scroll-margin-top: 1rem; }
+    .cat-detail-empty { background: #f8fafc; border-style: dashed; }
+    .cat-empty { color: #64748b; font-size: .9rem; margin: .3rem 0 .5rem; }
+    /* --- Phase 2B: diagnostic finding cards (one clearly separated card per
+       negative finding; four labeled zones: ROAST / WHY / FIX / RECEIPTS).
+       Professional SaaS-audit + dashboard styling, restrained accents. The
+       label text is Phase 1 verbatim; display case is applied here. --- */
+    .finding-card { border: 1px solid #e2e8f0; border-left: 4px solid #7c3aed; border-radius: 12px; padding: 1.05rem 1.15rem 1rem; margin: 1rem 0; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, .05); overflow-wrap: break-word; word-break: break-word; }
+    .finding-card + .finding-card { margin-top: 1.35rem; }
+    .fc-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .7rem; }
+    .fc-count { font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #94a3b8; }
+    .fc-cat { font-size: .74rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #475569; background: #f1f5f9; border: 1px solid #e2e8f0; padding: .14rem .55rem; border-radius: 999px; }
+    .fc-state { font-size: .68rem; font-weight: 800; letter-spacing: .05em; padding: .14rem .5rem; border-radius: 999px; color: #475569; background: #ffffff; border: 1px solid #cbd5e1; }
+    .fc-state-watch { color: #a16207; border-color: #fde047; background: #fefce8; }
+    .fc-state-needs-attention { color: #c2410c; border-color: #fed7aa; background: #fff7ed; }
+    .fc-state-priority { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+    .fc-body { display: flex; flex-direction: column; gap: .8rem; }
+    .fc-roast { max-width: 72ch; }
+    .fc-label { display: block; font-size: .68rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #94a3b8; margin-bottom: .28rem; }
+    .fc-roast .ins-roast { font-size: 1.22rem; font-weight: 700; line-height: 1.35; color: #111827; margin: 0; font-style: normal; padding-left: .75rem; border-left: 3px solid #7c3aed; }
+    .fc-roast .rec-note { margin: 0; font-style: italic; color: #94a3b8; font-size: .9rem; }
+    .fc-why, .fc-fix { max-width: 72ch; border-top: 1px solid #f1f5f9; padding-top: .75rem; line-height: 1.6; color: #334155; font-size: .95rem; }
+    .fc-why .ins-why, .fc-fix .ins-fix { display: block; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; font-size: .7rem; color: #64748b; margin: 0 0 .2rem; }
+    .fc-fix { border-left: 3px solid #16a34a; padding-left: .85rem; background: #fbfdfb; }
+    .fc-receipts { margin-top: .15rem; border-top: 1px dashed #e2e8f0; padding-top: .7rem; }
+    .fc-receipts summary { cursor: pointer; color: #64748b; font-weight: 700; font-size: .82rem; list-style: none; user-select: none; }
+    .fc-receipts summary::-webkit-details-marker { display: none; }
+    .fc-receipts summary::before { content: "▸  "; color: #94a3b8; }
+    .fc-receipts[open] summary::before { content: "▾  "; color: #94a3b8; }
+    .fc-receipts ul { margin: .5rem 0 0; padding-left: 1.15rem; color: #334155; font-size: .9rem; }
+    .fc-receipts li { margin-bottom: .35rem; }
+    .fc-receipts .rec-label { color: #64748b; }
+    .footer { color: #64748b; font-size: .9rem; border-top: 1px solid #e2e8f0; padding-top: .75rem; margin-top: 1.5rem; }
+    ul, ol { margin: .25rem 0 .75rem; padding-left: 1.1rem; }
+    li { margin-bottom: .45rem; }
+    .ins-roast { font-style: italic; color: #7c3aed; font-weight: 600; margin: .25rem 0 .25rem; font-size: .92rem; }
+    .ins-why, .ins-fix { font-weight: 700; color: #475569; margin-right: .25rem; }
+    .rec-label { font-weight: 700; color: #64748b; font-size: .8rem; }
+    .rec-note { color: #94a3b8; font-size: .85rem; font-style: italic; }
+    .disclaimer { color: #64748b; font-size: .8rem; border-top: 1px solid #e2e8f0; padding-top: .75rem; margin-top: 1.5rem; }
+    /* --- Phase 2C: focused Category Views (hash-driven, single document) ---
+       The dashboard stays fully present; each view is a hidden, layered section
+       shown only while its #cat-<key> hash is active. The hidden attribute is
+       honored even under any author display rule (belt-and-suspenders for the
+       no-JS default, which must show the dashboard). Views reuse the SAME
+       existing audit markup — the .cat-view-body is populated by cloning the
+       dashboard's own cat-<key> section, so no audit text is ever
+       regenerated. */
+    #dashboard[hidden], .cat-view[hidden] { display: none !important; }
+    .cat-view { max-width: 100%; }
+    .cat-back { display: inline-block; text-decoration: none; font-weight: 700; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px; padding: .5rem .9rem; margin: 0 0 1.25rem; background: #f8fafc; }
+    .cat-back:hover { border-color: #94a3b8; background: #eef2f7; }
+    .cat-view-name { font-size: 1.3rem; margin: 0 0 .4rem; border: none; padding: 0; }
+    .cat-view-state { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem; margin: .1rem 0 1rem; }
+    .cv-none { color: #64748b; font-size: .92rem; }
+    .cv-score { font-size: 1.5rem; font-weight: 800; color: #334155; }
+    .cv-den { font-size: .85rem; font-weight: 600; color: #94a3b8; }
+    .cv-state { font-size: .72rem; font-weight: 800; letter-spacing: .05em; padding: .16rem .55rem; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; }
+    .cv-state-clean { color: #4d7c0f; border-color: #bbf7d0; background: #f7fee7; }
+    .cv-state-watch { color: #a16207; border-color: #fde047; background: #fefce8; }
+    .cv-state-needs-attention { color: #c2410c; border-color: #fed7aa; background: #fff7ed; }
+    .cv-state-priority { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+    .cv-line { color: #475569; font-size: .92rem; }
+    .cat-view-body .cat-detail { border: none; border-radius: 0; padding: 0; margin: 0; background: transparent; }
+    .cat-view-body .cat-detail h3 { display: none; }
+  </style>
+</head>
+<body>
+  
+  <div id="dashboard">
+  <h1>A.S.S. Score report</h1>
+  <p><a href="https://clean-example.com/">https://clean-example.com/</a> · scanned September 17, 2026</p>
+
+  <section class="hero" style="--band:#4ade80">
+    <p class="score">A.S.S. Score: 7 / 100</p>
+    <p class="verdict b-cleanest">CLEANEST</p>
+    
+  </section>
+
+  
+  <h2>The Verdict</h2>
+  <p class="roast">✨ We came for slop and found a website with actual, real, human-plausible content. We were not prepared.</p>
+  <p>7/100 — CLEANEST is rare, and this site earned it with zero negative findings across the whole report.</p>
+  
+  <h2>Your Breakdown</h2>
+  <p class="hint">Tap a category to open its focused view — the details are one click away.</p>
+  <div class="cat-grid">
+  
+  <a class="cat-card cat-clean" href="#cat-filler">
+    <span class="cat-top">
+      <span class="cat-name">COPY</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-mid">
+      <span class="cat-score">0<span class="cat-den">/100</span></span>
+      <span class="cat-state">CLEAN</span>
+    </span>
+    <span class="cat-line">Nothing meaningful to roast here.</span>
+  </a>
+  <a class="cat-card cat-clean" href="#cat-boilerplate">
+    <span class="cat-top">
+      <span class="cat-name">MESSAGING</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-mid">
+      <span class="cat-score">0<span class="cat-den">/100</span></span>
+      <span class="cat-state">CLEAN</span>
+    </span>
+    <span class="cat-line">Nothing meaningful to roast here.</span>
+  </a>
+  <a class="cat-card cat-clean" href="#cat-infodensity">
+    <span class="cat-top">
+      <span class="cat-name">ORIGINALITY</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-mid">
+      <span class="cat-score">0<span class="cat-den">/100</span></span>
+      <span class="cat-state">CLEAN</span>
+    </span>
+    <span class="cat-line">Nothing meaningful to roast here.</span>
+  </a>
+  <a class="cat-card cat-clean" href="#cat-repetitive">
+    <span class="cat-top">
+      <span class="cat-name">STRUCTURE</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-mid">
+      <span class="cat-score">0<span class="cat-den">/100</span></span>
+      <span class="cat-state">CLEAN</span>
+    </span>
+    <span class="cat-line">Nothing meaningful to roast here.</span>
+  </a>
+  <a class="cat-card cat-skipped" href="#cat-crosspage">
+    <span class="cat-top">
+      <span class="cat-name">REPETITION</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-line">insufficient pages for cross-page analysis</span>
+  </a>
+  <a class="cat-card cat-clean" href="#cat-fingerprints">
+    <span class="cat-top">
+      <span class="cat-name">DESIGN</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-mid">
+      <span class="cat-score">0<span class="cat-den">/100</span></span>
+      <span class="cat-state">CLEAN</span>
+    </span>
+    <span class="cat-line">Nothing meaningful to roast here.</span>
+  </a>
+  <a class="cat-card cat-clean" href="#cat-assets">
+    <span class="cat-top">
+      <span class="cat-name">IMAGERY</span>
+      <span class="cat-go">details →</span>
+    </span>
+    <span class="cat-mid">
+      <span class="cat-score">0<span class="cat-den">/100</span></span>
+      <span class="cat-state">CLEAN</span>
+    </span>
+    <span class="cat-line">Nothing meaningful to roast here.</span>
+  </a>
+  </div>
+  
+  <h2>What's Working</h2>
+  <ul><li><strong>COPY — CLEAN:</strong> No &quot;game-changers,&quot; no &quot;seamless experiences,&quot; no &quot;unlock the potential.&quot; Just plain English doing real work. <span class="rec-label">Receipt:</span> <em>0 filler phrase occurrence(s) in 108 words (0.0 per 300 words)</em></li><li><strong>MESSAGING — CLEAN:</strong> Your copy is refreshingly free of standard-issue boilerplate. This page says what it means instead of what templates mean. <span class="rec-label">Receipt:</span> <em>0 boilerplate signal(s) in 108 words (0.0 per 300 words)</em></li><li><strong>ORIGINALITY — CLEAN:</strong> This page is dense with real content — facts per word well above the vague-copy line. The back button has no reason to fire. <span class="rec-label">Receipt:</span> <em>vocabulary diversity (MATTR-50): 0.900 (lower = more repetitive vocabulary)</em></li><li><strong>ORIGINALITY — CLEAN:</strong> Healthy vocabulary diversity, low stopword load, and substantial paragraphs — this content is actually carrying information. <span class="rec-label">Receipt:</span> <em>stopword ratio: 32.0%</em></li><li><strong>ORIGINALITY — CLEAN:</strong> Your copy reads specific: dates, numbers, names, details — the things that make a visitor believe the business is real. <span class="rec-label">Receipt:</span> <em>mean sentence length: 18.0 words (6 sentences)</em></li><li><strong>ORIGINALITY — CLEAN:</strong> Solid numbers across the board: varied vocabulary, human-length sentences, paragraphs with actual substance. <span class="rec-label">Receipt:</span> <em>short paragraphs (&lt;25 words): 0% (3 paragraphs)</em></li><li><strong>STRUCTURE — CLEAN:</strong> Structure check: clean. No stuck-record phrasing, no copy-paste paragraphs. The page varies like a real writer wrote it. <span class="rec-label">Receipt:</span> <em>no notable repetitive structure (6 sentences, 3 paragraphs)</em></li><li><strong>IMAGERY — CLEAN:</strong> Your images look like your own: named descriptively, described properly, hosted on your turf. That's how it's done. <span class="rec-label">Receipt:</span> <em>0 of 2 images flagged for stock/placeholder signals</em></li></ul>
+  
+  <h2>The Actual Findings</h2>
+  <p>No findings this scan — nothing to roast, and nothing to hide.</p>
+  
+  <section class="cat-detail cat-detail-empty" id="cat-filler">
+    <h3>COPY</h3>
+    <p class="cat-empty">Nothing meaningful to roast here.</p>
+  </section>
+  <section class="cat-detail cat-detail-empty" id="cat-boilerplate">
+    <h3>MESSAGING</h3>
+    <p class="cat-empty">Nothing meaningful to roast here.</p>
+  </section>
+  <section class="cat-detail cat-detail-empty" id="cat-infodensity">
+    <h3>ORIGINALITY</h3>
+    <p class="cat-empty">Nothing meaningful to roast here.</p>
+  </section>
+  <section class="cat-detail cat-detail-empty" id="cat-repetitive">
+    <h3>STRUCTURE</h3>
+    <p class="cat-empty">Nothing meaningful to roast here.</p>
+  </section>
+  <section class="cat-detail cat-detail-empty" id="cat-crosspage">
+    <h3>REPETITION</h3>
+    <p class="cat-empty">insufficient pages for cross-page analysis</p>
+  </section>
+  <section class="cat-detail cat-detail-empty" id="cat-fingerprints">
+    <h3>DESIGN</h3>
+    <p class="cat-empty">Nothing meaningful to roast here.</p>
+  </section>
+  <section class="cat-detail cat-detail-empty" id="cat-assets">
+    <h3>IMAGERY</h3>
+    <p class="cat-empty">Nothing meaningful to roast here.</p>
+  </section>
+  
+  <h2>Page That Needs The Most Work</h2>
+  <p><strong>Homepage</strong> — this is the only page scanned.</p>
+  <ul><li>Nothing to fix here this scan.</li></ul>
+  
+  <h2>What To Fix First</h2>
+  <p>No negative findings to fix this scan — nothing in this report needs fixing.</p>
+  
+  <h2>Final Verdict</h2>
+  <p>7/100 — this is what a good website looks like. Keep doing whatever you're doing.</p>
+  
+  <h2>Methodology</h2>
+  <p>Every finding in this report comes from a deterministic, rule-based analysis of the pages we fetched — the same URL always produces the same score. The seven categories look for concrete, documented patterns: filler phrasing, generic marketing boilerplate, vague content, repeated text, duplicated language across pages, template-built design fingerprints, and stock or placeholder imagery. Every finding lists the verbatim evidence behind it, and the overall A.S.S. Score is the weighted rollup of the seven category scores.</p>
+  <p class="disclaimer">This tool identifies writing and design patterns commonly associated with generic or templated content. It does not detect AI authorship and is not proof that any content was AI-generated.</p>
+  
+  <p>Deterministic rule-based analysis — the same URL always produces the same score.</p>
+  </div>
+  
+  <section class="cat-view" id="view-cat-filler" hidden>
+    <a class="cat-back" href="#dashboard">← Back to Dashboard</a>
+    <h2 class="cat-view-name">COPY</h2>
+    <p class="cat-view-state">
+    <span class="cv-score">0<span class="cv-den">/100</span></span>
+    <span class="cv-state cv-state-clean">CLEAN</span>
+    <span class="cv-line">How much of your copy is filler phrasing — words that sound confident but say nothing.</span>
+    </p>
+    <ul><li><strong>COPY — CLEAN:</strong> No &quot;game-changers,&quot; no &quot;seamless experiences,&quot; no &quot;unlock the potential.&quot; Just plain English doing real work. <span class="rec-label">Receipt:</span> <em>0 filler phrase occurrence(s) in 108 words (0.0 per 300 words)</em></li></ul>
+    <div class="cat-view-body" data-source="cat-filler">
+    </div>
+  </section>
+  <section class="cat-view" id="view-cat-boilerplate" hidden>
+    <a class="cat-back" href="#dashboard">← Back to Dashboard</a>
+    <h2 class="cat-view-name">MESSAGING</h2>
+    <p class="cat-view-state">
+    <span class="cv-score">0<span class="cv-den">/100</span></span>
+    <span class="cv-state cv-state-clean">CLEAN</span>
+    <span class="cv-line">Generic marketing boilerplate that could describe any business in any industry.</span>
+    </p>
+    <ul><li><strong>MESSAGING — CLEAN:</strong> Your copy is refreshingly free of standard-issue boilerplate. This page says what it means instead of what templates mean. <span class="rec-label">Receipt:</span> <em>0 boilerplate signal(s) in 108 words (0.0 per 300 words)</em></li></ul>
+    <div class="cat-view-body" data-source="cat-boilerplate">
+    </div>
+  </section>
+  <section class="cat-view" id="view-cat-infodensity" hidden>
+    <a class="cat-back" href="#dashboard">← Back to Dashboard</a>
+    <h2 class="cat-view-name">ORIGINALITY</h2>
+    <p class="cat-view-state">
+    <span class="cv-score">0<span class="cv-den">/100</span></span>
+    <span class="cv-state cv-state-clean">CLEAN</span>
+    <span class="cv-line">Whether your content actually says something specific, or just fills the page.</span>
+    </p>
+    <ul><li><strong>ORIGINALITY — CLEAN:</strong> This page is dense with real content — facts per word well above the vague-copy line. The back button has no reason to fire. <span class="rec-label">Receipt:</span> <em>vocabulary diversity (MATTR-50): 0.900 (lower = more repetitive vocabulary)</em></li><li><strong>ORIGINALITY — CLEAN:</strong> Healthy vocabulary diversity, low stopword load, and substantial paragraphs — this content is actually carrying information. <span class="rec-label">Receipt:</span> <em>stopword ratio: 32.0%</em></li><li><strong>ORIGINALITY — CLEAN:</strong> Your copy reads specific: dates, numbers, names, details — the things that make a visitor believe the business is real. <span class="rec-label">Receipt:</span> <em>mean sentence length: 18.0 words (6 sentences)</em></li><li><strong>ORIGINALITY — CLEAN:</strong> Solid numbers across the board: varied vocabulary, human-length sentences, paragraphs with actual substance. <span class="rec-label">Receipt:</span> <em>short paragraphs (&lt;25 words): 0% (3 paragraphs)</em></li></ul>
+    <div class="cat-view-body" data-source="cat-infodensity">
+    </div>
+  </section>
+  <section class="cat-view" id="view-cat-repetitive" hidden>
+    <a class="cat-back" href="#dashboard">← Back to Dashboard</a>
+    <h2 class="cat-view-name">STRUCTURE</h2>
+    <p class="cat-view-state">
+    <span class="cv-score">0<span class="cv-den">/100</span></span>
+    <span class="cv-state cv-state-clean">CLEAN</span>
+    <span class="cv-line">How often your page repeats itself — same sentence openings, same sentences, same paragraphs.</span>
+    </p>
+    <ul><li><strong>STRUCTURE — CLEAN:</strong> Structure check: clean. No stuck-record phrasing, no copy-paste paragraphs. The page varies like a real writer wrote it. <span class="rec-label">Receipt:</span> <em>no notable repetitive structure (6 sentences, 3 paragraphs)</em></li></ul>
+    <div class="cat-view-body" data-source="cat-repetitive">
+    </div>
+  </section>
+  <section class="cat-view" id="view-cat-crosspage" hidden>
+    <a class="cat-back" href="#dashboard">← Back to Dashboard</a>
+    <h2 class="cat-view-name">REPETITION</h2>
+    <p class="cat-view-state">
+    <span class="cv-none">insufficient pages for cross-page analysis</span>
+    </p>
+    <div class="cat-view-body" data-source="cat-crosspage">
+    </div>
+  </section>
+  <section class="cat-view" id="view-cat-fingerprints" hidden>
+    <a class="cat-back" href="#dashboard">← Back to Dashboard</a>
+    <h2 class="cat-view-name">DESIGN</h2>
+    <p class="cat-view-state">
+    <span class="cv-score">0<span class="cv-den">/100</span></span>
+    <span class="cv-state cv-state-clean">CLEAN</span>
+    <span class="cv-line">Telltale template-built design and code fingerprints (AI-looking patterns, build-tool traces).</span>
+    </p>
+    <div class="cat-view-body" data-source="cat-fingerprints">
+    </div>
+  </section>
+  <section class="cat-view" id="view-cat-assets" hidden>
+    <a class="cat-back" href="#dashboard">← Back to Dashboard</a>
+    <h2 class="cat-view-name">IMAGERY</h2>
+    <p class="cat-view-state">
+    <span class="cv-score">0<span class="cv-den">/100</span></span>
+    <span class="cv-state cv-state-clean">CLEAN</span>
+    <span class="cv-line">Stock and placeholder imagery where real, specific visuals would say more.</span>
+    </p>
+    <ul><li><strong>IMAGERY — CLEAN:</strong> Your images look like your own: named descriptively, described properly, hosted on your turf. That's how it's done. <span class="rec-label">Receipt:</span> <em>0 of 2 images flagged for stock/placeholder signals</em></li></ul>
+    <div class="cat-view-body" data-source="cat-assets">
+    </div>
+  </section>
+  
+<script>
+/* Phase 2C category drill-down — hash-driven, single document, no dependencies.
+   The dashboard stays fully present; a #cat-<key> hash shows that category's
+   focused view. The view's .cat-view-body is filled by CLONING the dashboard's
+   own cat-<key> section (same finding cards / measurements, no regeneration).
+   Unknown or empty hash = dashboard. With JS off, the report is simply the
+   dashboard and the cards' native hash anchors scroll as in Phase 2A. */
+(function () {
+  var KEYS = ['cat-filler','cat-boilerplate','cat-infodensity','cat-repetitive','cat-crosspage','cat-fingerprints','cat-assets'];
+  function currentKey() {
+    var h = (location.hash || '').replace(/^#/, '');
+    if (h.indexOf('cat-') === 0 && KEYS.indexOf(h) !== -1) return h;
+    return null;
+  }
+  function showDashboard() {
+    var d = document.getElementById('dashboard');
+    if (d) d.hidden = false;
+    var views = document.querySelectorAll('.cat-view');
+    for (var i = 0; i < views.length; i++) views[i].hidden = true;
+    window.scrollTo(0, 0);
+  }
+  function openView(key) {
+    var d = document.getElementById('dashboard');
+    var view = document.getElementById('view-' + key);
+    if (!d || !view) return;
+    var body = view.querySelector('.cat-view-body');
+    var section = document.getElementById(key);
+    if (body && section && !body.firstElementChild
+        && section.className.indexOf('cat-detail-empty') === -1) {
+      var clone = section.cloneNode(true);
+      clone.removeAttribute('id');
+      body.appendChild(clone);
+    }
+    d.hidden = true;
+    var views = document.querySelectorAll('.cat-view');
+    for (var i = 0; i < views.length; i++) views[i].hidden = (views[i] !== view);
+    window.scrollTo(0, 0);
+  }
+  function apply() {
+    var key = currentKey();
+    if (key) openView(key); else showDashboard();
+  }
+  window.addEventListener('hashchange', apply);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', apply);
+  } else {
+    apply();
+  }
+  window.addEventListener('load', function () {
+    if (currentKey()) window.scrollTo(0, 0);
+  });
+})();
+</script>
+</body>
+</html>

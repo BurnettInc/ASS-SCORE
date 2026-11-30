@@ -1,0 +1,1235 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Anton", "Impact", "Arial Black", sans-serif;
+  --font-hand: "Caveat", "Comic Sans MS", cursive;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", sans-serif;
+
+  --color-ass: #d4f000;
+  --color-ass-soft: #d9ff3d;
+  --color-hot: #ff3d8e;
+  --color-hot-soft: #ff4fa0;
+}
+
+@layer base {
+  html,
+  body {
+    @apply bg-black text-white antialiased font-sans;
+  }
+}
+
+/*
+ * Typography system — canonical classes for every page.
+ * Full rules + DO-NOT list: /home/team/shared/site/TYPOGRAPHY.md
+ *
+ * .text-rough  – subtle hand-painted edge treatment for display type.
+ *   Applies an inline SVG filter (#ass-grunge, defined in __root.tsx) using
+ *   feTurbulence + feDisplacementMap. Never put this on buttons, nav links,
+ *   body copy, inputs, or the score-card SVG text. If the filter is missing
+ *   or unsupported, the element renders as plain Anton — no data loss.
+ */
+@layer utilities {
+  .text-rough {
+    filter: url(#ass-grunge);
+  }
+
+  /* Tier 1 — Display: bold hand-painted headline (Anton, uppercase, wide). */
+  .type-display {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+  }
+
+  /* Tier 2 — Annotation: scribbled marker handwriting (Caveat, uppercase). */
+  .type-note {
+    font-family: var(--font-hand);
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+  }
+
+  /* Tier 3 — Body / nav / caption: clean readable sans (Inter). */
+  .type-body {
+    font-family: var(--font-sans);
+  }
+}
+
+/* ============================================================
+   A.S.S. Score — result card
+   "Editorial graffiti report card" — the scan results view.
+   Contract: /home/team/shared/score-card-redesign/DESIGN-SPEC.md
+   (tokens §3, layout §4–5, dynamic systems §6, responsive §7).
+   SVG paths copied verbatim from mock-sources/card-mock.html (the
+   pixel source of truth). Scoped under .result-card / .rc-* so the
+   score kit + verdict kit stay self-contained for share-card reuse.
+   Band colors are ALWAYS driven by bandColor()/catColor() (backend
+   verdict.js: HIGHER = WORSE) — never hard-coded here.
+   ============================================================ */
+.result-card {
+  --band: #d4f000; /* set inline per scan (style={{ "--band": accent }}); fallback only */
+  --ink: #0b0c0c;
+  --panel: #0b0c0c;
+  --paper: #f2f1ea;
+  --ass: #d4f000;
+  --ass-soft: #d9ff3d;
+  --hot: #ff3d8e;
+  --hot-soft: #ff4fa0;
+}
+
+.result-card .rc-display,
+.result-card .rc-hand {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.result-card .rc-display {
+  font-family: var(--font-display);
+}
+.result-card .rc-hand {
+  font-family: var(--font-hand);
+}
+
+/* ---------- 5.1 header rules ---------- */
+.result-card .rc-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 34px 56px 22px;
+  border-bottom: 2px dashed rgba(255, 255, 255, 0.13);
+}
+.result-card .rc-wordmark {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 0.95;
+  color: var(--ass);
+  text-transform: uppercase;
+}
+.result-card .rc-tag {
+  margin-top: 6px;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+.result-card .rc-host {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.35);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+/* ---------- 5.2 scan row ---------- */
+.result-card .rc-scanrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 30px 56px 0;
+}
+.result-card .rc-who {
+  font-size: 18px;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+.result-card .rc-urlwrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  padding-bottom: 8px;
+}
+.result-card .rc-url {
+  font-size: 23px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.01em;
+  word-break: break-all;
+}
+.result-card .rc-urline {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 10px;
+}
+.result-card .rc-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.13);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.result-card .rc-ghost:hover {
+  border-color: var(--ass);
+  color: var(--ass);
+}
+
+/* ---------- 5.3 score hero (score kit + verdict kit) ---------- */
+.result-card .rc-hero {
+  display: grid;
+  grid-template-columns: 1fr 404px;
+  gap: 24px;
+  align-items: center;
+  padding: 36px 56px 8px;
+}
+.result-card .rc-scorekit {
+  text-align: left;
+}
+.result-card .rc-sklabel {
+  font-size: 25px;
+  color: rgba(255, 255, 255, 0.7);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+.result-card .rc-spark {
+  color: var(--ass);
+}
+.result-card .rc-skline {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-top: 4px;
+}
+.result-card .rc-sknum {
+  font-size: clamp(96px, 15vw, 210px);
+  line-height: 0.86;
+}
+.result-card .rc-skof {
+  font-size: 38px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+/* ass-meter (hero) — the explicit direction cue */
+.result-card .rc-meter {
+  margin-top: 18px;
+  max-width: 600px;
+  position: relative;
+}
+.result-card .rc-mtrack {
+  height: 11px;
+  background: rgba(255, 255, 255, 0.09);
+  border-radius: 999px;
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.result-card .rc-mfill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+}
+.result-card .rc-mfill::after {
+  content: "";
+  position: absolute;
+  right: -7px;
+  top: -3px;
+  width: 0;
+  height: 0;
+  border-left: 8px solid var(--band);
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+}
+.result-card .rc-youhere {
+  position: absolute;
+  top: -26px;
+  transform: translateX(-50%);
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+  white-space: nowrap;
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+.result-card .rc-youhere svg {
+  display: block;
+  margin: 2px auto 0;
+}
+.result-card .rc-mends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 7px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+.result-card .rc-mends .rc-mmax {
+  color: rgba(255, 255, 255, 0.7);
+}
+.result-card .rc-msystem {
+  margin-top: 10px;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.35);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+
+/* verdict row — stamp + reaction tagline */
+.result-card .rc-verdictrow {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 26px;
+  flex-wrap: wrap;
+}
+.result-card .rc-stamp {
+  background: var(--band);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 9px 26px;
+  border-radius: 999px;
+  transform: rotate(-2.5deg);
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--band);
+  display: inline-block;
+  white-space: nowrap;
+}
+.result-card .rc-reaction {
+  font-size: 26px;
+  color: #fff;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.result-card .rc-reaction .rc-ex {
+  color: var(--hot);
+}
+
+/* ---------- mascot zone ---------- */
+.result-card .rc-mascotcol {
+  position: relative;
+}
+.result-card .rc-mglow {
+  position: absolute;
+  inset: 0;
+}
+.result-card .rc-mascotcol img {
+  position: relative;
+  width: 100%;
+  display: block;
+}
+.result-card .rc-bubble {
+  position: absolute;
+  top: -6px;
+  left: -34px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 16px 22px 12px;
+  border-radius: 18px;
+  transform: rotate(-4deg);
+  box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.35);
+  z-index: 3;
+  max-width: 250px;
+}
+.result-card .rc-bl1 {
+  font-size: 31px;
+  line-height: 1;
+  font-weight: 700;
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+.result-card .rc-bl2 {
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: rgba(11, 12, 12, 0.62);
+  text-transform: uppercase;
+}
+.result-card .rc-blscrib {
+  display: block;
+  margin-top: 5px;
+  width: 150px;
+  height: 12px;
+}
+.result-card .rc-bubble::after {
+  content: "";
+  position: absolute;
+  left: 38px;
+  bottom: -14px;
+  width: 22px;
+  height: 22px;
+  background: var(--paper);
+  transform: rotate(45deg);
+  border-radius: 4px;
+}
+.result-card .rc-propcard {
+  position: absolute;
+  left: 2px;
+  bottom: -6px;
+  width: 196px;
+  background: var(--paper);
+  border-radius: 14px;
+  transform: rotate(3deg);
+  box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.35);
+  z-index: 2;
+  overflow: hidden;
+}
+.result-card .rc-propstrip {
+  background: var(--band);
+  color: var(--ink);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  padding: 6px 12px;
+  display: flex;
+  justify-content: space-between;
+}
+.result-card .rc-propbody {
+  padding: 8px 14px 12px;
+}
+.result-card .rc-propnum {
+  font-size: 46px;
+  line-height: 0.95;
+  font-family: var(--font-display);
+  color: var(--ink);
+}
+.result-card .rc-propver {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  font-weight: 800;
+  color: rgba(11, 12, 12, 0.6);
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+.result-card .rc-accents {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- 5.4 roast pull-quote ---------- */
+.result-card .rc-roast {
+  padding: 26px 56px 0;
+}
+.result-card .rc-roast-inner {
+  max-width: 820px;
+  margin: 0 auto;
+  position: relative;
+  text-align: center;
+}
+.result-card .rc-qtext {
+  margin-top: 20px;
+  font-size: 22px;
+  font-weight: 700;
+  font-style: italic;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.5;
+}
+.result-card .rc-qattr {
+  margin-top: 14px;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.35);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+
+/* ---------- 5.5 CTA band ---------- */
+.result-card .rc-cta {
+  text-align: center;
+  padding: 34px 56px 22px;
+}
+.result-card .rc-nudge {
+  font-size: 19px;
+  color: rgba(255, 255, 255, 0.6);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+.result-card .rc-pillwrap {
+  position: relative;
+  display: inline-block;
+  margin-top: 16px;
+}
+.result-card .rc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--ass);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 17px 36px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--ass);
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+.result-card .rc-pill:hover {
+  background: var(--ass-soft);
+}
+.result-card .rc-ellipse {
+  position: absolute;
+  inset: -18px -26px;
+  pointer-events: none;
+  width: calc(100% + 52px);
+  height: calc(100% + 36px);
+}
+
+/* ---------- 5.6 breakdown ---------- */
+.result-card .rc-bd {
+  margin-top: 44px;
+  background: var(--panel);
+  border-top: 2px dashed rgba(255, 255, 255, 0.13);
+  border-bottom: 2px dashed rgba(255, 255, 255, 0.13);
+  padding: 38px 56px 34px;
+}
+.result-card .rc-bdhead {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.result-card .rc-bdt {
+  font-size: 30px;
+  color: #fff;
+  position: relative;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+}
+.result-card .rc-bdt svg {
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 10px;
+}
+.result-card .rc-bds {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+.result-card .rc-bdscale {
+  margin-top: 10px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+.result-card .rc-bdrows {
+  margin-top: 18px;
+}
+.result-card .rc-bdrow {
+  display: grid;
+  grid-template-columns: 30px minmax(150px, 230px) 1fr 58px 26px;
+  gap: 16px;
+  align-items: center;
+  padding: 13px 2px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.09);
+}
+.result-card .rc-bdrow:last-child {
+  border-bottom: 0;
+}
+.result-card .rc-ico {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  justify-self: center;
+  align-self: center;
+  flex-shrink: 0;
+}
+.result-card .rc-lab {
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+}
+.result-card .rc-mm {
+  position: relative;
+  min-width: 0;
+}
+.result-card .rc-mmtrack {
+  height: 7px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  position: relative;
+}
+.result-card .rc-mmfill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+}
+.result-card .rc-mmfill::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  top: -2.5px;
+  width: 0;
+  height: 0;
+  border-left: 7px solid var(--band);
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+}
+.result-card .rc-val {
+  font-size: 28px;
+  font-family: var(--font-display);
+  text-align: right;
+}
+.result-card .rc-glyph {
+  font-size: 17px;
+  text-align: center;
+}
+.result-card .rc-skip {
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  text-align: center;
+}
+
+/* ---------- 5.7 findings (three-layer dossier) ---------- */
+.result-card .rc-findings {
+  padding: 40px 56px 6px;
+}
+.result-card .rc-fh {
+  font-size: 30px;
+  color: #fff;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+}
+.result-card .rc-fh .rc-slash {
+  color: var(--hot);
+}
+.result-card .rc-fsub {
+  margin-top: 8px;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+.result-card .rc-fitem {
+  margin-top: 26px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 24px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.result-card .rc-fchip {
+  /* Own position: the category badge is no longer part of the pill rail at
+     all — it sits ABOVE the roast headline, indented to the content column
+     (rail 150px + gap 22px), so it can never read as a fourth pill. */
+  align-self: flex-start;
+  margin-left: 172px;
+  display: inline-block;
+  font-size: 12.5px;
+  letter-spacing: 0.18em;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  color: var(--hot-soft);
+  background: #18191b;
+  border: 1.5px solid rgba(212, 240, 0, 0.4);
+  border-radius: 5px;
+  padding: 7px 13px 5px;
+  transform: rotate(-1.4deg);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.result-card .rc-frow {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 22px;
+  align-items: center;
+}
+.result-card .rc-ftag {
+  justify-self: start;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  padding: 7px 12px 6px;
+  border-radius: 8px;
+  transform: rotate(-1.5deg);
+}
+.result-card .rc-ftag-roast {
+  background: var(--hot);
+  color: var(--ink);
+}
+.result-card .rc-ftag-why {
+  background: transparent;
+  color: var(--hot-soft);
+  border: 2px solid var(--hot-soft);
+  transform: rotate(0.8deg);
+}
+.result-card .rc-ftag-fix {
+  background: var(--ass);
+  color: var(--ink);
+  transform: rotate(-1deg);
+}
+.result-card .rc-roastline {
+  font-size: 18.5px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.35;
+}
+.result-card .rc-whyline {
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.65);
+}
+.result-card .rc-fixline {
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.75);
+  border-left: 3px solid var(--ass);
+  padding-left: 12px;
+}
+.result-card .rc-fsep {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 30px 0 4px;
+}
+.result-card .rc-fsep::before,
+.result-card .rc-fsep::after {
+  content: "";
+  flex: 1;
+  border-top: 2px dashed rgba(255, 255, 255, 0.13);
+}
+.result-card .rc-fsep span {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.4);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+
+/* ---------- 5.8 locked strip ---------- */
+.result-card .rc-lock {
+  margin: 36px 56px 0;
+  border: 2px solid rgba(212, 240, 0, 0.5);
+  border-radius: 22px;
+  position: relative;
+  overflow: hidden;
+  background: #0a0b0a;
+}
+.result-card .rc-hazard {
+  height: 12px;
+  background: repeating-linear-gradient(45deg, var(--ass) 0 14px, #000 14px 28px);
+}
+.result-card .rc-lock-inner {
+  padding: 34px 36px 36px;
+  text-align: center;
+}
+.result-card .rc-lt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.result-card .rc-lt svg {
+  flex-shrink: 0;
+}
+.result-card .rc-lt-txt {
+  font-size: 25px;
+  color: #fff;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+}
+.result-card .rc-bars {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+.result-card .rc-bars i {
+  display: block;
+  height: 13px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.13);
+}
+.result-card .rc-note {
+  margin-top: 16px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.55);
+}
+.result-card .rc-lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 18px;
+  background: var(--ass);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 14px 28px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--ass);
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+.result-card .rc-lock-pill:hover {
+  background: var(--ass-soft);
+}
+.result-card .rc-footnote {
+  margin-top: 12px;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.4);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+
+/* ---------- 5.9 share ---------- */
+.result-card .rc-share {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 44px;
+  padding: 44px 56px 0;
+}
+.result-card .rc-sharepreview {
+  position: relative;
+}
+.result-card .rc-frame {
+  position: absolute;
+  inset: -12px;
+  pointer-events: none;
+  transform: rotate(-1.2deg);
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+}
+.result-card .rc-sharepreview img {
+  width: 100%;
+  border-radius: 14px;
+  display: block;
+  transform: rotate(-1.2deg);
+}
+.result-card .rc-cap {
+  margin-top: 14px;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.6);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+.result-card .rc-sharetxt h3 {
+  font-size: 27px;
+  color: #fff;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+}
+.result-card .rc-snote {
+  margin-top: 6px;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: var(--font-hand);
+  text-transform: uppercase;
+}
+.result-card .rc-box {
+  margin-top: 16px;
+  background: var(--panel);
+  border: 2px dashed rgba(255, 255, 255, 0.13);
+  border-radius: 14px;
+  padding: 16px 18px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.75);
+  word-break: break-word;
+}
+.result-card .rc-btns {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+/* ---------- 5.10 disclaimer + footer ---------- */
+.result-card .rc-disc {
+  max-width: 760px;
+  margin: 48px auto 0;
+  padding: 0 56px;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.8;
+  color: rgba(255, 255, 255, 0.3);
+}
+
+/* ---------- 7. responsive ---------- */
+/* tablet: keep the hero grid, shrink mascot col, let scan row wrap */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .result-card .rc-hero {
+    grid-template-columns: 1fr 340px;
+  }
+  .result-card .rc-scanrow {
+    flex-wrap: wrap;
+  }
+}
+
+/* mobile (<640px): single column stack — score → mascot → roast → CTA →
+   breakdown → findings → lock → share (+ disclaimer, footer) */
+@media (max-width: 639.98px) {
+  .result-card .rc-hdr {
+    padding: 24px 20px 16px;
+  }
+  .result-card .rc-wordmark {
+    font-size: 24px;
+  }
+  .result-card .rc-host {
+    font-size: 11px;
+  }
+  .result-card .rc-scanrow {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px 20px 0;
+  }
+  .result-card .rc-url {
+    font-size: 18px;
+  }
+  .result-card .rc-hero {
+    grid-template-columns: 1fr;
+    padding: 26px 20px 0;
+  }
+  .result-card .rc-sknum {
+    font-size: 118px;
+  }
+  .result-card .rc-skof {
+    font-size: 26px;
+  }
+  .result-card .rc-meter {
+    max-width: 100%;
+  }
+  .result-card .rc-stamp {
+    font-size: 16px;
+    padding: 8px 18px;
+  }
+  .result-card .rc-reaction {
+    font-size: 19px;
+  }
+  .result-card .rc-mascotcol {
+    margin-top: 30px;
+  }
+  .result-card .rc-bubble {
+    left: -4px;
+    top: -30px;
+    max-width: 230px;
+  }
+  .result-card .rc-propcard {
+    left: auto;
+    right: 6px;
+    bottom: 10px;
+  }
+  .result-card .rc-roast {
+    padding: 22px 20px 0;
+  }
+  .result-card .rc-qtext {
+    font-size: 17px;
+  }
+  .result-card .rc-cta {
+    padding: 28px 20px 18px;
+  }
+  .result-card .rc-pill {
+    font-size: 15px;
+    padding: 14px 24px;
+  }
+  .result-card .rc-bd {
+    padding: 30px 20px 26px;
+  }
+  .result-card .rc-bdrow {
+    grid-template-columns: 24px 1fr 46px 20px;
+    gap: 10px;
+  }
+  .result-card .rc-mm {
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+  .result-card .rc-val {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .result-card .rc-glyph {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .result-card .rc-skip {
+    grid-column: 2 / 4;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .result-card .rc-findings {
+    padding: 30px 20px 4px;
+  }
+  .result-card .rc-fh {
+    font-size: 24px;
+  }
+  .result-card .rc-fitem {
+    margin-top: 20px;
+    padding: 18px 16px 16px;
+    gap: 10px;
+  }
+  .result-card .rc-fchip {
+    margin-left: 0;
+  }
+  .result-card .rc-frow {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .result-card .rc-lock {
+    margin: 28px 20px 0;
+  }
+  .result-card .rc-lt-txt {
+    font-size: 18px;
+  }
+  .result-card .rc-lock-pill {
+    font-size: 14px;
+    padding: 12px 20px;
+  }
+  .result-card .rc-share {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 32px 20px 0;
+  }
+  .result-card .rc-disc {
+    padding: 0 20px;
+  }
+}
+/* ============================================================
+   How It Works — "GET THE RECEIPTS" real finding card.
+   Vendor: the report system's finding-card CSS (backend report
+   <style> block, Phase 2B/2D-2), SELF-CONTAINED — this marketing
+   page makes no runtime fetch. Selectors are mechanically scoped
+   under .hiw-finding-card (also on the card element itself) so the
+   report CSS applies ONLY inside this card — zero leakage into the
+   page. Custom properties replicate the report's :root tokens on
+   the wrapper element only. Values are byte-identical to source.
+   ============================================================ */
+.hiw-finding-card {
+  /* report :root tokens, scoped to the card (only what the card uses) */
+  --ass: #d4f000;
+  --surface: #151517;
+  --surface-2: #1d1d21;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.17);
+  --ink: #f4f4f5;
+  --ink-dim: #b8b8c0;
+  --ink-faint: #8b8b95;
+  --fc: #f87171; /* default finding accent = PRIORITY red (report default) */
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+
+  /* body-level report typography, scoped to the card (values verbatim) */
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  line-height: 1.6;
+
+  /* .finding-card (verbatim from the report stylesheet) */
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--fc, #f87171);
+  border-radius: 16px;
+  padding: 1.15rem 1.25rem 1.05rem;
+  margin: 1.15rem 0;
+  background: var(--surface);
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+.hiw-finding-card .fc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.hiw-finding-card .fc-roast {
+  max-width: 78ch;
+}
+.hiw-finding-card .fc-label {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 0.45rem;
+}
+.hiw-finding-card .fc-roast .ins-roast {
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.45;
+  color: var(--ink);
+  margin: 0;
+  font-style: normal;
+  padding: 1rem 1.05rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--fc, #f87171);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+}
+.hiw-finding-card .fc-why,
+.hiw-finding-card .fc-fix {
+  max-width: 78ch;
+  border-top: 1px solid var(--line);
+  padding-top: 0.9rem;
+  line-height: 1.65;
+  color: var(--ink-dim);
+  font-size: 0.93rem;
+}
+.hiw-finding-card .fc-why .ins-why,
+.hiw-finding-card .fc-fix .ins-fix {
+  display: block;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.66rem;
+  color: var(--ink-faint);
+  margin: 0 0 0.3rem;
+}
+.hiw-finding-card .fc-fix {
+  border-left: 3px solid var(--ass);
+  padding-left: 0.9rem;
+  background: rgba(212, 240, 0, 0.03);
+}
+.hiw-finding-card .fc-receipts {
+  margin-top: 0.25rem;
+  border-top: 1px dashed var(--line);
+  padding-top: 0.95rem;
+}
+.hiw-finding-card .fc-receipts summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  color: var(--ink-dim);
+  font-weight: 700;
+  font-size: 0.85rem;
+  list-style: none;
+  user-select: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 0.6rem 0.85rem;
+  background: var(--surface-2);
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+.hiw-finding-card .fc-receipts summary:hover,
+.hiw-finding-card .fc-receipts summary:focus-visible {
+  border-color: var(--ass);
+  color: var(--ink);
+  background: var(--surface);
+}
+.hiw-finding-card .fc-receipts summary:focus-visible {
+  outline: 2px solid var(--ass);
+  outline-offset: 2px;
+}
+.hiw-finding-card .fc-receipts summary::-webkit-details-marker {
+  display: none;
+}
+.hiw-finding-card .fc-receipts summary::before {
+  content: "▸";
+  color: var(--ass);
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.hiw-finding-card .fc-receipts[open] summary::before {
+  content: "▾";
+}
+.hiw-finding-card .rec-count {
+  margin-left: auto;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ass);
+  background: rgba(212, 240, 0, 0.1);
+  border: 1px solid rgba(212, 240, 0, 0.28);
+  padding: 0.16rem 0.6rem;
+  border-radius: 999px;
+}
+.hiw-finding-card .fc-receipts ul {
+  margin: 0.7rem 0 0;
+  padding: 0.85rem 1rem;
+  list-style: none;
+  background: #0d0d0f;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--fc, #f87171);
+  border-radius: 10px;
+}
+.hiw-finding-card .fc-receipts li {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  color: #cfcfd8;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.hiw-finding-card .fc-receipts .rec-label {
+  color: var(--ink-faint);
+  font-family: var(--font-sans);
+}
+.hiw-finding-card .rec-label {
+  font-weight: 700;
+  color: var(--ink-faint);
+  font-size: 0.78rem;
+}
+
+/* report responsive rules for the finding card (verbatim values) */
+@media (max-width: 640px) {
+  .hiw-finding-card .fc-roast,
+  .hiw-finding-card .fc-why,
+  .hiw-finding-card .fc-fix {
+    max-width: none;
+  }
+  .hiw-finding-card {
+    padding: 1rem 0.95rem 0.95rem;
+  }
+  .hiw-finding-card .fc-receipts summary {
+    flex-wrap: wrap;
+  }
+  .hiw-finding-card .rec-count {
+    margin-left: 0;
+  }
+}
+
+/* report print rules for the finding card (verbatim values) */
+@media print {
+  .hiw-finding-card {
+    background: #fff;
+    border-color: #d4d4d8;
+  }
+  .hiw-finding-card .fc-receipts ul {
+    background: #f6f6f6;
+    border-color: #d4d4d8;
+  }
+  .hiw-finding-card .fc-why,
+  .hiw-finding-card .fc-fix {
+    color: #333;
+  }
+  .hiw-finding-card .fc-roast .ins-roast {
+    color: #111;
+  }
+  .hiw-finding-card .fc-receipts li {
+    color: #1a1a1e;
+  }
+}
